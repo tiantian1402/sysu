@@ -164,6 +164,39 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
   .cphotos{grid-template-columns:repeat(2,1fr)}
 }
 
+/* ---------- 景点目录（全景点速达） ---------- */
+#spotsPanel{position:fixed;right:16px;top:16px;bottom:16px;z-index:32;width:352px;display:flex;flex-direction:column;background:rgba(15,22,19,.95);border:1px solid var(--line);border-radius:16px;padding:14px 12px 10px;box-shadow:var(--shadow)}
+#spotsPanel.hide{display:none}
+.spHead{display:flex;align-items:center;justify-content:space-between;padding-right:70px}
+.spTitle{font-family:var(--serif);font-size:14px;letter-spacing:.2em;color:var(--gold)}
+.spTitle span{margin-left:10px;font-family:var(--sans);font-size:11px;letter-spacing:.08em;color:rgba(243,238,226,.62)}
+.spHead .cls{top:13px;right:13px}
+.spFind{padding:9px 2px 7px}
+.spFind input{width:100%;box-sizing:border-box;background:rgba(0,0,0,.32);border:1px solid var(--line);border-radius:9px;padding:7px 10px;color:#f3eee2;font-size:11.5px;font-family:var(--sans);outline:none}
+.spFind input::placeholder{color:rgba(243,238,226,.38)}
+.spFind input:focus{border-color:rgba(201,168,99,.6)}
+.spList{flex:1;overflow:auto;padding:2px 2px 4px;contain:content}
+.spList::-webkit-scrollbar{width:6px}
+.spList::-webkit-scrollbar-thumb{background:rgba(201,168,99,.35);border-radius:3px}
+.spGrp{font-family:var(--serif);font-size:11px;letter-spacing:.18em;color:rgba(201,168,99,.9);padding:11px 4px 6px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:4px;display:flex;justify-content:space-between;align-items:baseline}
+.spGrp em{font-style:normal;font-family:var(--sans);font-size:10px;letter-spacing:0;color:rgba(243,238,226,.45)}
+.spotItem{display:flex;align-items:center;gap:7px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:9px;padding:6px 7px;color:#f2ecdd;cursor:pointer;transition:background .16s,border-color .16s}
+.spotItem:hover{background:rgba(255,255,255,.08);border-color:rgba(201,168,99,.35)}
+.sdot{width:6px;height:6px;border-radius:50%;background:#2f5f4e;flex:0 0 auto}
+.spotItem.seen .sdot{background:#c8873a}
+.sidx{font-family:var(--serif);font-size:10.5px;color:rgba(243,238,226,.45);width:20px;flex:0 0 auto}
+.spotItem.seen .sidx{color:#c8873a}
+.snm{font-family:var(--serif);font-size:12.5px;letter-spacing:.04em;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sgo{font-style:normal;font-size:10px;color:rgba(201,168,99,.85);flex:0 0 auto}
+.spEmpty{padding:20px 8px;font-size:11.5px;color:rgba(243,238,226,.5);text-align:center}
+.spFoot{font-size:10px;line-height:1.75;color:rgba(243,238,226,.42);padding:7px 4px 0;border-top:1px solid rgba(255,255,255,.08)}
+.mapTip{font-size:10px;color:rgba(201,168,99,.82);padding-top:7px;line-height:1.6}
+#mapCanvas{cursor:pointer}
+@media (max-width:760px){
+  #spotsPanel{left:8px;right:8px;top:8px;bottom:8px;width:auto}
+  .spTitle{font-size:13px}
+}
+
 </style>
 </head>
 <body>
@@ -190,6 +223,7 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
       <button data-act="walk" class="primary">开始漫游</button>
       <button data-act="tour">飞行巡览</button>
       <button data-act="gallery">实景图集</button>
+      <button data-act="spots">景点目录</button>
       <button data-act="about">校园概要</button>
     </div>
     <div class="wfoot">
@@ -204,7 +238,7 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
   <div class="chip"><label>时刻</label><b id="clockVal">14:30</b><small id="timeHint">午后</small></div>
   <div class="chip"><label>天气</label><b id="weatherVal">晴</b></div>
   <div class="chip"><label>坐标</label><b id="posVal">X 0 · Z -395</b></div>
-  <div class="chip"><label>已打卡</label><b id="count">0 / 18</b></div>
+  <div class="chip"><label>已打卡</label><b id="count">0 / 72</b></div>
 </div>
 
 <!-- 控制坞 -->
@@ -250,6 +284,7 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
     </div>
     <div class="row tools">
       <button id="mapBtn">地图 M</button>
+      <button id="spotsBtn">景点 L</button>
       <button id="tourBtn">巡览</button>
       <button id="galleryBtn">图集 G</button>
       <button id="saveBtn">存档</button>
@@ -266,6 +301,18 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
   <div class="mapHead">康乐园 · 平面导览</div>
   <canvas id="mapCanvas"></canvas>
   <div class="mapFoot"><i class="dot seen"></i>已打卡 <i class="dot"></i>未到访 <i class="dot me"></i>当前位置</div>
+  <div class="mapTip">点击地图上任一点位，可直接飞抵该景点</div>
+</div>
+
+<!-- 景点目录 -->
+<div id="spotsPanel" class="hide">
+  <div class="spHead">
+    <div class="spTitle">景点目录<span id="spotsStat">0 / 72</span></div>
+    <button id="spotsClose" class="cls">关闭</button>
+  </div>
+  <div class="spFind"><input id="spotsSearch" type="text" autocomplete="off" placeholder="搜索名称 / 英文名 / 编号，如：怀士堂、canteen、mb"></div>
+  <div class="spList" id="spotsList"></div>
+  <div class="spFoot">点击任一景点即飞抵该处；进度只统计 72 处可打卡景点，校园鸟瞰为高空机位不计入。</div>
 </div>
 
 <!-- 邻近提示 -->
@@ -279,6 +326,7 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
 
 <!-- 飞行巡览栏 -->
 <div id="tourBar" class="hide">
+  <button id="tourScope">全景 73 站</button>
   <button id="tourPrev">上一站</button>
   <button id="tourToggle">暂停</button>
   <button id="tourNext">下一站</button>
@@ -321,9 +369,10 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
       <tr><td>鼠标移动</td><td>自由转动视角（需点击画面锁定；灵敏度与上下反转可在控制坞调整）</td></tr>
       <tr><td>E</td><td>查看邻近地标详解与实景图</td></tr>
       <tr><td>G</td><td>打开邻近地标实景图集</td></tr>
-      <tr><td>M</td><td>开关平面导览地图</td></tr>
+      <tr><td>M</td><td>开关平面导览地图；在地图上点任意点位可直接飞抵该景点</td></tr>
+      <tr><td>L</td><td>打开景点目录（72 处可打卡景点 + 校园鸟瞰，一键飞抵）</td></tr>
       <tr><td>F</td><td>一键飞到最近的这处地标前面</td></tr>
-      <tr><td>T</td><td>开关飞行巡览（22 站中轴环游）</td></tr>
+      <tr><td>T</td><td>开关飞行巡览（默认全景 73 站；巡览栏可切回中轴经典 23 站）</td></tr>
       <tr><td>P</td><td>把当前画面存成 PNG 图片</td></tr>
       <tr><td>R</td><td>回到北门出生点</td></tr>
       <tr><td>H</td><td>开关本帮助</td></tr>
@@ -5078,7 +5127,7 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
     walk: { x: DATA.spawn.pos[0], z: DATA.spawn.pos[1], y: 1.7, yaw: DATA.spawn.yaw, pitch: DATA.spawn.pitch, speed: 3.4 },
     look: { sens: 1.0, invertY: 1, minPitch: -1.15, maxPitch: 1.05, keyYaw: 2.0, keyPitch: 1.3 },
     keys: {},
-    tour: { i: 0, t: 0, playing: true, frames: [] },
+    tour: { i: 0, t: 0, playing: true, frames: [], scope: 'all' },
     seen: {},
     audio: false,
     lastNear: null
@@ -5176,7 +5225,7 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
 
   function buildWorld() {
     world = window.CampusWorld.build(scene);
-    state.tour.frames = buildFrames();
+    state.tour.frames = buildFrames(tourIds(state.tour.scope));
   }
 
   /* ---------------- 光照 / 天空 ---------------- */
@@ -5413,10 +5462,20 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
 
 
   /* ---------------- 飞行巡览 ---------------- */
-  function buildFrames() {
+  // 巡览路线：classic = 中轴经典 23 站；all = 全部可打卡景点 + 校园鸟瞰
+  function tourIds(scope) {
+    if (scope === 'classic') return DATA.tour.slice();
+    var all = [];
+    DATA.landmarks.forEach(function (L) { if (L.id !== 'birdview') all.push(L.id); });
+    all.push('birdview');
+    return all;
+  }
+
+  function buildFrames(ids) {
     var frames = [];
-    DATA.tour.forEach(function (id) {
+    (ids || tourIds('all')).forEach(function (id) {
       var L = DATA.byId[id];
+      if (!L) return;
       var look = new T.Vector3(L.look[0], L.look[1], L.look[2]);
       var cxp = L.pos[0], czp = L.pos[1];
       var dx = look.x - cxp, dz = look.z - czp;
@@ -5451,6 +5510,7 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
     exitPointerLock();
     el('walkPanel').classList.add('hide');
     el('tourBar').classList.remove('hide');
+    if (el('tourScope')) el('tourScope').textContent = state.tour.scope === 'classic' ? '中轴经典 23 站' : '全景 73 站';
     showTourTitle();
   }
 
@@ -5511,6 +5571,7 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
     if (state.seen[id]) return;
     state.seen[id] = true;
     updateCount();
+    refreshSpots();
     toast('已打卡　' + DATA.byId[id].name);
   }
 
@@ -5519,6 +5580,7 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
     var got = 0;
     DATA.landmarks.forEach(function (L) { if (L.id !== 'birdview' && state.seen[L.id]) got++; });
     el('count').textContent = got + ' / ' + total;
+    if (el('spotsStat')) el('spotsStat').textContent = got + ' / ' + total;
   }
 
   function nearestLandmark() {
@@ -5582,6 +5644,39 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
     c.font = 'bold 12px sans-serif';
     c.fillText('N', W - 18, 16);
     c.beginPath(); c.moveTo(W - 14, 22); c.lineTo(W - 18, 32); c.lineTo(W - 10, 32); c.closePath(); c.fill();
+    bindMapPick();
+  }
+
+  // 地图点位拾取：把画布坐标换算回世界坐标，取最近的建筑/场地
+  function mapHit(ev) {
+    var r = mapCanvas.getBoundingClientRect();
+    var cx = (ev.clientX - r.left) / r.width * 250;
+    var cy = (ev.clientY - r.top) / r.height * 330;
+    var best = null, bd = 1e9;
+    DATA.landmarks.forEach(function (L) {
+      if (L.id === 'birdview') return;
+      var x = (L.pos[0] + 360) / 720 * 250;
+      var y = (L.pos[1] + 500) / 960 * 330;
+      var d = Math.hypot(x - cx, y - cy);
+      if (d < bd) { bd = d; best = L; }
+    });
+    return { L: best, d: bd };
+  }
+
+  function bindMapPick() {
+    var head = document.querySelector('.mapHead');
+    mapCanvas.addEventListener('mousemove', function (ev) {
+      var hit = mapHit(ev);
+      var on = hit.L && hit.d <= 18;
+      mapCanvas.style.cursor = on ? 'pointer' : 'default';
+      if (head) head.textContent = on ? ('康乐园 · ' + hit.L.name + '（点击飞抵）') : '康乐园 · 平面导览';
+    });
+    mapCanvas.addEventListener('click', function (ev) {
+      var hit = mapHit(ev);
+      if (!hit.L) return;
+      if (hit.d > 18) { toast('点位较远 · 请点到圆点上，或用 L 打开景点目录'); return; }
+      spotGo(hit.L.id);
+    });
   }
 
   function drawMap() {
@@ -5819,8 +5914,9 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
     document.addEventListener('keydown', function (e) {
       state.keys[e.code] = true;
       if (e.code.indexOf('Arrow') === 0) e.preventDefault();
-      if (e.code === 'Escape') { closeCard(); closeGallery(); el('help').classList.add('hide'); }
+      if (e.code === 'Escape') { closeCard(); closeGallery(); closeSpots(); el('help').classList.add('hide'); }
       if (e.code === 'KeyM') el('mapPanel').classList.toggle('hide');
+      if (e.code === 'KeyL') toggleSpots();
       if (e.code === 'KeyG') { var near = nearestLandmark(); if (near) openGallery(near.L.data.id); }
       if (e.code === 'KeyH') el('help').classList.toggle('hide');
       if (e.code === 'KeyE') { var n = nearestLandmark(); if (n) openCard(n.L.data.id); }
@@ -5935,6 +6031,7 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
         if (a === 'walk') { hideMenu(); toast('已进入校园 · 点击画面锁定视角'); }
         else if (a === 'tour') { hideMenu(); startTour(0); }
         else if (a === 'gallery') { hideMenu(); openGallery('huaishi'); }
+        else if (a === 'spots') { hideMenu(); openSpots(); }
         else if (a === 'about') { hideMenu(); openCard('huaishi'); }
       });
     });
@@ -5955,6 +6052,14 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
       else document.exitFullscreen();
     });
     el('mapBtn').addEventListener('click', function () { el('mapPanel').classList.toggle('hide'); });
+    if (el('spotsBtn')) el('spotsBtn').addEventListener('click', toggleSpots);
+    if (el('spotsClose')) el('spotsClose').addEventListener('click', closeSpots);
+    if (el('spotsSearch')) el('spotsSearch').addEventListener('input', applySpotFilter);
+    if (el('tourScope')) el('tourScope').addEventListener('click', function () {
+      var nxt = state.tour.scope === 'classic' ? 'all' : 'classic';
+      setTourScope(nxt);
+      toast(nxt === 'classic' ? '巡览路线：中轴经典 23 站' : '巡览路线：全景 73 站');
+    });
     el('galleryBtn').addEventListener('click', function () {
       var near = nearestLandmark();
       openGallery(near ? near.L.data.id : 'huaishi');
@@ -5979,6 +6084,142 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
       if (f) openCard(f.id);
     });
     el('menuBtn').addEventListener('click', showMenu);
+  }
+
+  /* ---------------- 景点目录（全景点速达） ---------------- */
+  var SPOT_GROUPS = [
+    { n: '中轴与早期建筑', ids: ['northgate', 'beihu', 'yichoupai', 'lingnan', 'xingting', 'sunstatue', 'huaishi',
+      'martin', 'grant', 'blackstone', 'library', 'museum', 'yongfang', 'zhongshanlou', 'teaching1', 'chenyinke',
+      'rongguang', 'zhuawa', 'shiyou', 'luyou', 'zhesheng', 'stirling', 'zhangbishi', 'bajiaoting', 'motto', 'honglou',
+      'lawnground', 'yixianlu', 'southgate'] },
+    { n: '体育设施', ids: ['yingdong', 'gymhall', 'trackfield', 'tennis', 'ballcourt', 'pools', 'westfield',
+      'eastbasket', 'guanghanbasket', 'gymroom', 'fitness'] },
+    { n: '生活服务', ids: ['dormgd', 'dormxb', 'canteen5', 'canteenmay', 'canteensong', 'canteenchun', 'canteenlawn',
+      'canteen1', 'shopss', 'shopxa', 'activity', 'staffcenter', 'hospital', 'busstation', 'parking'] },
+    { n: '教学科研与附属单位', ids: ['yifu', 'wenke', 'wushunde', 'archive', 'primary', 'kindergarten'] },
+    { n: '校门与边界', ids: ['eastgate', 'westgate', 'xiaobeimen'] },
+    { n: '历史街区与湖园路网', ids: ['eastlake', 'magangding', 'mofancun', 'guanghan', 'lingnanms',
+      'lingnanprimary', 'yuandonglu', 'songyuanlu'] },
+    { n: '高处机位', ids: ['birdview'] }
+  ];
+  var spotIndex = {};
+
+  function refreshSpots() {
+    var total = DATA.landmarks.filter(function (L) { return L.id !== 'birdview'; }).length;
+    var got = 0;
+    DATA.landmarks.forEach(function (L) { if (L.id !== 'birdview' && state.seen[L.id]) got++; });
+    if (el('spotsStat')) el('spotsStat').textContent = got + ' / ' + total;
+    for (var id in spotIndex) {
+      var node = spotIndex[id];
+      if (node) node.classList.toggle('seen', !!state.seen[id]);
+    }
+  }
+
+  function buildSpots() {
+    var list = el('spotsList');
+    if (!list) return;
+    list.innerHTML = '';
+    spotIndex = {};
+    var placed = {}, order = 0;
+    var frag = document.createDocumentFragment();
+    function addGroup(title, items) {
+      if (!items.length) return;
+      var head = document.createElement('div');
+      head.className = 'spGrp';
+      head.innerHTML = '<span>' + title + '</span><em>' + items.length + ' 处</em>';
+      frag.appendChild(head);
+      items.forEach(function (L) {
+        order++;
+        var b = document.createElement('button');
+        b.className = 'spotItem';
+        b.setAttribute('data-spot', L.id);
+        b.innerHTML = '<i class="sdot"></i><span class="sidx">'
+          + (L.id === 'birdview' ? '◎' : (order < 10 ? '0' + order : String(order)))
+          + '</span><span class="snm">' + L.name + '</span><span class="sgo">飞抵</span>';
+        b.addEventListener('click', function () { spotGo(L.id); });
+        frag.appendChild(b);
+        spotIndex[L.id] = b;
+      });
+    }
+    SPOT_GROUPS.forEach(function (g) {
+      var items = [];
+      g.ids.forEach(function (id) {
+        var L = DATA.byId[id];
+        if (!L || placed[id]) return;
+        placed[id] = 1;
+        items.push(L);
+      });
+      addGroup(g.n, items);
+    });
+    var rest = DATA.landmarks.filter(function (L) { return !placed[L.id]; });
+    addGroup('其他', rest);
+    list.appendChild(frag);
+    var empty = document.createElement('div');
+    empty.className = 'spEmpty hide';
+    empty.textContent = '没有匹配的景点';
+    list.appendChild(empty);
+    refreshSpots();
+  }
+
+  function applySpotFilter() {
+    var box = el('spotsSearch');
+    if (!box) return;
+    var q = (box.value || '').trim().toLowerCase();
+    var list = el('spotsList');
+    if (!list) return;
+    var shown = 0, headShown = 0, head = null;
+    Array.prototype.slice.call(list.children).forEach(function (k) {
+      if (k.classList.contains('spGrp')) {
+        if (head) head.style.display = headShown ? '' : 'none';
+        head = k; headShown = 0;
+        return;
+      }
+      if (k.classList.contains('spEmpty')) return;
+      var id = k.getAttribute('data-spot');
+      var L = DATA.byId[id];
+      if (!L) { k.style.display = 'none'; return; }
+      var hay = (L.name + ' ' + (L.en || '') + ' ' + id + ' ' + (L.year || '')).toLowerCase();
+      var hit = !q || hay.indexOf(q) >= 0;
+      k.style.display = hit ? '' : 'none';
+      if (hit) { headShown++; shown++; }
+    });
+    if (head) head.style.display = headShown ? '' : 'none';
+    var empty = list.querySelector('.spEmpty');
+    if (empty) empty.classList.toggle('hide', shown > 0);
+  }
+
+  function openSpots() {
+    if (!el('spotsPanel')) return;
+    if (!el('spotsList') || !el('spotsList').childNodes.length) buildSpots();
+    refreshSpots();
+    el('spotsPanel').classList.remove('hide');
+    exitPointerLock();
+    if (state.mode === 'menu') hideMenu();
+    var box = el('spotsSearch');
+    if (box) setTimeout(function () { try { box.focus(); } catch (e) {} }, 60);
+  }
+  function closeSpots() { if (el('spotsPanel')) el('spotsPanel').classList.add('hide'); }
+  function toggleSpots() {
+    if (!el('spotsPanel')) return;
+    if (el('spotsPanel').classList.contains('hide')) openSpots(); else closeSpots();
+  }
+
+  function spotGo(id) {
+    var ok = gotoLandmark(id);
+    if (!ok) { toast('该景点暂无数据'); return; }
+    closeSpots();
+    var mp = el('mapPanel');
+    if (mp && !mp.classList.contains('hide')) mp.classList.add('hide');
+    if (state.mode === 'menu') hideMenu();
+  }
+
+  function setTourScope(scope) {
+    state.tour.scope = scope;
+    state.tour.frames = buildFrames(tourIds(scope));
+    state.tour.i = 0;
+    state.tour.t = 0;
+    if (el('tourScope')) el('tourScope').textContent = scope === 'classic' ? '中轴经典 23 站' : '全景 73 站';
+    if (state.mode === 'tour') showTourTitle();
   }
 
   /* ---------------- 定点跳转 / 链接直达 ---------------- */
@@ -6105,6 +6346,7 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
     if (h === 'walk') { hideMenu(); return; }
     if (h === 'tour') { hideMenu(); startTour(0); return; }
     if (h === 'map') { hideMenu(); el('mapPanel').classList.remove('hide'); return; }
+    if (h === 'spots') { hideMenu(); openSpots(); return; }
     if (gotoLandmark(h)) { hideMenu(); setTimeout(hideMenu, 60); }
   }
 
@@ -6138,6 +6380,7 @@ button.primary:hover{background:linear-gradient(180deg,#478f74,#31624f)}
     tick();
     window.__campus = {
       state: state, camera: camera, scene: scene, world: world, goto: gotoLandmark,
+      spots: { open: openSpots, close: closeSpots, build: buildSpots, go: spotGo, ids: tourIds, setScope: setTourScope },
       tickOnce: function (dt) { moveWalk(dt); turnWalk(dt); updateCamera(); },
       look: { clampPitch: clampPitch, turnWalk: turnWalk }
     };
