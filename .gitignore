@@ -1,0 +1,8 @@
+# 部署包只应包含站点文件，以下内容不纳入版本库
+temp/
+*.backup.html
+*.bak
+.DS_Store
+Thumbs.db
+desktop.ini
+node_modules/
